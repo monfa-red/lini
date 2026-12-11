@@ -475,3 +475,42 @@ fn no_fs_reads_nothing_but_stdin() {
     assert_eq!(out.status.code(), Some(1), "Cargo.toml is not an image");
     assert!(String::from_utf8_lossy(&out.stderr).contains("not an SVG or raster"));
 }
+
+#[test]
+fn serve_listens_on_the_given_host_and_prints_the_bound_address() {
+    use std::io::{BufRead, BufReader, Read, Write};
+    let mut child = Command::new(env!("CARGO_BIN_EXE_lini"))
+        .args(["serve", "samples", "--host", "127.0.0.1", "--port", "0"])
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn lini serve");
+    let mut banner = String::new();
+    BufReader::new(child.stderr.take().unwrap())
+        .read_line(&mut banner)
+        .unwrap();
+    // Port 0 asks the OS for one; the banner names the port actually bound.
+    let addr = banner
+        .split("http://")
+        .nth(1)
+        .and_then(|s| s.split('/').next())
+        .unwrap_or_else(|| panic!("no URL in {banner:?}"))
+        .to_string();
+    assert!(
+        addr.starts_with("127.0.0.1:") && !addr.ends_with(":0"),
+        "{banner}"
+    );
+
+    let mut conn = std::net::TcpStream::connect(&addr).expect("connect");
+    conn.write_all(b"GET / HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+        .unwrap();
+    let mut reply = String::new();
+    conn.read_to_string(&mut reply).unwrap();
+    child.kill().ok();
+    child.wait().ok();
+    assert!(
+        reply.starts_with("HTTP/1.1 200"),
+        "{}",
+        &reply[..reply.len().min(80)]
+    );
+}

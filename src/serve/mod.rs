@@ -36,8 +36,8 @@ pub(crate) struct State {
     pub generation: Mutex<u64>,
 }
 
-/// Bind `127.0.0.1:port` and serve until interrupted.
-pub fn serve(target: ServeTarget, port: u16, opts: Options) -> std::io::Result<()> {
+/// Bind `host:port` and serve until interrupted.
+pub fn serve(target: ServeTarget, host: &str, port: u16, opts: Options) -> std::io::Result<()> {
     let state = Arc::new(State {
         target,
         opts,
@@ -49,8 +49,8 @@ pub fn serve(target: ServeTarget, port: u16, opts: Options) -> std::io::Result<(
         thread::spawn(move || file_mode::watch(watcher));
     }
 
-    let addr = format!("127.0.0.1:{port}");
-    let listener = TcpListener::bind(&addr)?;
+    let listener = TcpListener::bind((host, port))?;
+    let addr = listener.local_addr()?;
     match &state.target {
         ServeTarget::File(f) => {
             eprintln!(

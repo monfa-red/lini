@@ -40,6 +40,11 @@ enum Command {
         /// A .lini file (live-reload preview) or a directory (playground);
         /// omitted → the current directory.
         path: Option<String>,
+        /// Address to listen on (default 127.0.0.1). `0.0.0.0` reaches the
+        /// server from outside a container — and lets anyone who can reach
+        /// it edit the playground's files.
+        #[arg(long = "host", default_value = "127.0.0.1")]
+        host: String,
         /// Port to bind (default 7700).
         #[arg(long = "port", default_value_t = 7700)]
         port: u16,
@@ -149,10 +154,11 @@ fn main() -> ExitCode {
         }) => return run_fmt(&input, check, stdout),
         Some(Command::Serve {
             path,
+            host,
             port,
             static_mode,
             theme,
-        }) => return run_serve(path, port, static_mode, theme.as_deref()),
+        }) => return run_serve(path, &host, port, static_mode, theme.as_deref()),
         Some(Command::Desugar { input }) => return run_desugar(&input),
         Some(Command::Highlight { input, css }) => return run_highlight(input.as_deref(), css),
         Some(Command::Theme { name }) => return run_theme(name.as_deref()),
@@ -334,7 +340,13 @@ fn watch_loop(input: &Path, opts: &lini::Options, build: &Build) -> ExitCode {
     }
 }
 
-fn run_serve(input: Option<String>, port: u16, static_mode: bool, theme: Option<&str>) -> ExitCode {
+fn run_serve(
+    input: Option<String>,
+    host: &str,
+    port: u16,
+    static_mode: bool,
+    theme: Option<&str>,
+) -> ExitCode {
     let target = match input {
         Some(p) => {
             let path = PathBuf::from(&p);
@@ -366,7 +378,7 @@ fn run_serve(input: Option<String>, port: u16, static_mode: bool, theme: Option<
         theme_css,
         ..Default::default()
     };
-    match lini::serve(target, port, opts) {
+    match lini::serve(target, host, port, opts) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("error: {e}");

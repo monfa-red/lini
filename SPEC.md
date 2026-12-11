@@ -4439,7 +4439,7 @@ lini fmt [--check] [--stdout] <input.lini>
 lini desugar <input.lini>
 lini highlight <input.lini>
 lini highlight --css
-lini serve [--port N] [--static] [--theme NAME|FILE|A/B] [PATH]
+lini serve [--host ADDR] [--port N] [--static] [--theme NAME|FILE|A/B] [PATH]
 lini theme [NAME]
 ```
 
@@ -4448,6 +4448,7 @@ lini theme [NAME]
 | `-o FILE` | Output path (default stdout). |
 | `--format svg\|html` | `svg` (default) or HTML wrapper. |
 | `--check` | The full compile, no artefact written — the same errors and warnings, the same exit code. (`fmt --check` is that subcommand's own flag — below.) |
+| `--host ADDR` | `lini serve` only — the listen address (default `127.0.0.1`); `0.0.0.0` reaches it from outside a container, and lets anyone who can reach it edit the playground's files. |
 | `--port N` | `lini serve` only — the preview port (default 7700). |
 | `--json` | Emit diagnostics as a JSON document (stable codes, severity, spans, related spans, machine-applicable fixes — [SPEC 21](#21-errors)) instead of SVG; the tooling/LSP form. Exit 1 if any error-level diagnostic fired. |
 | `--theme NAME\|FILE\|A/B` | A built-in theme (`dark`, `high-contrast`, …), a CSS file of `--lini-*` overrides, or a light/dark pair (`light/dark`). |
